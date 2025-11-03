@@ -20,7 +20,7 @@ struct AppState {
 
 #[tokio::main]
 async fn main() {
-    dotenvy::dotenv().expect("Failed to read .env file");
+    dotenvy::dotenv().ok();
 
     let database_url = env::var("DATABASE_URL")
         .expect("DATABASE_URL must be set");
