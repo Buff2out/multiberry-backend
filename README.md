@@ -7,16 +7,20 @@
 ### 1. Установка зависимостей
 
 ```zsh
-# Установи Homebrew, если еще не установлен
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+# при условии что docker, sops, age уже установлены
+# just - это Makefile 2.0
+brew install just
 
-# Установи необходимые инструменты
-brew install rust just docker sops age
+# Rust через rustup
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
-# Установи Docker Desktop
-brew install --cask docker
-# Запусти Docker Desktop (один раз)
-open /Applications/Docker.app
+rustup --version
+cargo --version
+
+# если cargo ругается значит нужно установить:
+rustup default stable
+
+# если же нет, все прекрасно, curl и rustup уже сделали свое дело
 ```
 
 ### 2. Клонируй репозиторий
