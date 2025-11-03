@@ -6,18 +6,19 @@
 
 ### 1. Установка зависимостей
 
+при условии что docker, sops, age уже установлены
+
+just - это Makefile 2.0
+
 ```zsh
-# при условии что docker, sops, age уже установлены
-# just - это Makefile 2.0
 brew install just
 
-# Rust через rustup
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 rustup --version
 cargo --version
 
-# если cargo ругается значит нужно установить:
+# если cargo ругается
 rustup default stable
 
 # если же нет, все прекрасно, curl и rustup уже сделали свое дело
