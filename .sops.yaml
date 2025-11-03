@@ -1,0 +1,8 @@
+# .sops.yaml
+creation_rules:
+  - path_regex: secrets.yaml
+    key_groups:
+      - age:
+          - age1hg8s2z00r8d76qfgea8cde3dakz2eguvtmlzavl8nwmh8ueany0suvdej4
+          - age1crq2un0cq9qcep5gew8qkduzh6rhw6er50lqxrxcfe9e2k6avadsl7gfvx
+          - age105kaqfph40vge8qcq352kyl5u60r350jm4c4yfe27suve2ckkd9qt8tuva
