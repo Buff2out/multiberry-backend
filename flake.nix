@@ -15,8 +15,8 @@
             sqlx-cli
             openssl
 
-            pkg-config  # Помогает Cargo находить системные библиотеки
-            zlib      # Часто требуется для компиляции OpenSSL
+            pkg-config
+            zlib
           ];
           shellHook = ''
             export OPENSSL_DIR="${pkgs.openssl.dev}"
