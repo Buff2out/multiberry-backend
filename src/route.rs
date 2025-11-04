@@ -7,7 +7,7 @@
 pub mod handlers;  // Объявляем подмодуль handlers
 
 use axum::{routing::get, Router};
-use crate::AppState;
+use crate::state::AppState;
 
 /// Создаёт и возвращает Router со всеми сконфигурированными роутами
 /// Функция принимает AppState и передаёт его всем handlers'ам
