@@ -33,6 +33,9 @@ build:
     @echo "🔨 Building release version..."
     @{{sops_run}} 'cargo build --release'
 
+check:
+    @cargo check
+
 test:
     @echo "🧪 Running tests..."
     @{{sops_run}} 'cargo test'
