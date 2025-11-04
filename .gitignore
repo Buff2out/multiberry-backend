@@ -1,2 +1,5 @@
 /target
 .env
+.gpskip
+ginpee.toml
+project.md
