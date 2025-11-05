@@ -15,7 +15,7 @@ pub fn router(app_state: AppState) -> Router {
     Router::new()
         // GET /api/health — health-check эндпоинт
         .route("/api/health", get(handlers::health_handler))
-        
+        .route("/api/test-token", get(handlers::test_token_handler))
         // Сюда добавим новые роуты по мере разработки:
         // .route("/api/accounts", get(handlers::accounts::get_accounts))
         // .route("/api/payments", post(handlers::payments::create_payment))

@@ -5,8 +5,7 @@ mod state;
 mod api;
 
 use std::net::SocketAddr;
-use api::banking::BankingClients;
-
+use crate::state::AppState;
 
 
 /// Общее состояние приложения, передаётся во все handlers

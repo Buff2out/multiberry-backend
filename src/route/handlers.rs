@@ -38,3 +38,15 @@ pub async fn health_handler(
         ).into_response(),
     }
 }
+
+pub async fn test_token_handler(
+    State(state): State<AppState>,
+) -> impl IntoResponse {
+    match state.banking_clients.vbank.get_token().await {
+        Ok(token) => (StatusCode::OK, Json(json!({ "vbank_token": token }))),
+        Err(e) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": e.to_string() })),
+        ),
+    }
+}
