@@ -13,16 +13,16 @@ use crate::state::AppState;
 
 #[tokio::main]
 async fn main() {
-    // 1. Загружаем переменные окружения из .env или secrets (через sops)
+        // 1. Загружаем переменные окружения из .env или secrets (через sops)
     dotenvy::dotenv().ok();
 
-    // 3. Создаём общее состояние приложения
+        // 3. Создаём общее состояние приложения
     let app_state = AppState::new().await;
 
-    // 4. Конфигурируем роуты (все роуты централизованы в route::router())
+        // 4. Конфигурируем роуты (все роуты централизованы в route::router())
     let app = route::router(app_state);
 
-    // 5. Запускаем сервер
+        // 5. Запускаем сервер
     let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
     println!("🚀 Server listening on {}", addr);
 
