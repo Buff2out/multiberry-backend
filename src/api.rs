@@ -1,8 +1,10 @@
 // src/api.rs
-// This file is the public-facing module for all external API interactions.
 
-// Make the banking submodule public.
-pub mod banking;
+pub mod client;
+pub mod models;
+pub mod consents;
+pub mod accounts;
+pub mod transactions;
 
-// Re-export the primary client struct so other modules can use it via `crate::api::*`.
-pub use banking::BankingClients;
+pub use client::{Bank, BankClient, BankingClients, BankingError};
+pub use models::{ApiResponse, AccountData, TransactionData, ConsentResponse};
