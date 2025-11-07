@@ -1,52 +1,184 @@
-    // src/route/handlers.rs
-    // Почему это здесь?
-    // - Это всё, что обрабатывает HTTP запросы
-    // - Каждый handler'а — это async функция, которая обрабатывает запрос и возвращает ответ
+// src/route/handlers.rs
+// HTTP request handlers for the banking API
 
 use axum::{
-    extract::State,
+    extract::{Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
     Json,
 };
+use serde::{Deserialize, Serialize};
 use serde_json::json;
-use crate::state::AppState;
+use crate::{
+    state::AppState,
+    api::{client::Bank, BankingError},
+    db,
+};
 
-    /// Health-check handler
-    /// 
-    /// Что он делает:
-    /// 1. Принимает AppState через extract::State (это параметр, который Axum инжектирует)
-    /// 2. Пытается выполнить простой SELECT 1 в БД (проверка подключения)
-    /// 3. Возвращает 200 OK если всё хорошо, или 500 если БД недоступна
+// --- Health Check ---
+
 pub async fn health_handler(
     State(state): State<AppState>,
 ) -> impl IntoResponse {
-        // Пытаемся выполнить простой запрос к БД
-    let result = sqlx::query("SELECT 1")
+    sqlx::query("SELECT 1")
         .execute(&state.db_pool)
-        .await;
-
-        // Обрабатываем результат
-    match result {
-        Ok(_) => (
+        .await
+        .map(|_| (
             StatusCode::OK,
-            Json(json!({ "status": "Database connection is successful." })),
-        ).into_response(),
-        Err(e) => (
+            Json(json!({ "status": "healthy", "database": "connected" }))
+        ))
+        .unwrap_or_else(|e| (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "status": format!("Database connection failed: {}", e) })),
-        ).into_response(),
-    }
+            Json(json!({ "status": "unhealthy", "error": e.to_string() }))
+        ))
+        .into_response()
 }
 
-pub async fn test_token_handler(
+// --- Consent Management ---
+
+#[derive(Debug, Serialize)]
+struct ConsentCreatedResponse {
+    consent_id: String,
+    expires_at: String,
+    status: String,
+    message: String,
+}
+
+pub async fn create_consent_handler(
     State(state): State<AppState>,
+    Path((bank_code, user_id)): Path<(String, String)>,
 ) -> impl IntoResponse {
-    match state.banking_clients.vbank.get_token().await {
-        Ok(token) => (StatusCode::OK, Json(json!({ "vbank_token": token }))),
-        Err(e) => (
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({
+            "error": "Invalid bank code. Use: vbank, abank, or sbank"
+        }))))?;
+
+    let client = state.banking_clients.get_client(bank);
+    
+    let consent_response = client.request_consent(&user_id).await
+        .map_err(|e| map_banking_error(e))?;
+
+    db::consents::store_consent(
+        &state.db_pool,
+        &user_id,
+        bank.code(),
+        &consent_response.consent_id,
+        consent_response.created_at + chrono::Duration::days(365),
+    )
+    .await
+    .map_err(|e| (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({ "error": format!("Failed to store consent: {}", e) }))
+    ))?;
+
+    Ok::<_, (StatusCode, Json<serde_json::Value>)>((
+        StatusCode::CREATED,
+        Json(json!({
+            "consent_id": consent_response.consent_id,
+            "expires_at": consent_response.created_at + chrono::Duration::days(365),
+            "status": consent_response.status,
+            "message": consent_response.message,
+        }))
+    ))
+}
+
+pub async fn get_consent_handler(
+    State(state): State<AppState>,
+    Path((bank_code, user_id)): Path<(String, String)>,
+) -> impl IntoResponse {
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({
+            "error": "Invalid bank code"
+        }))))?;
+
+    db::consents::get_valid_consent(&state.db_pool, &user_id, bank.code())
+        .await
+        .map_err(|e| (
             StatusCode::INTERNAL_SERVER_ERROR,
-            Json(json!({ "error": e.to_string() })),
+            Json(json!({ "error": e.to_string() }))
+        ))?
+        .map(|consent_id| (
+            StatusCode::OK,
+            Json(json!({ "consent_id": consent_id, "bank": bank_code, "user_id": user_id }))
+        ))
+        .ok_or_else(|| (
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "No valid consent found for this user and bank" }))
+        ))
+}
+
+// --- Account Management ---
+
+pub async fn get_accounts_handler(
+    State(state): State<AppState>,
+    Path((bank_code, user_id)): Path<(String, String)>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
+
+    let consent_id = db::consents::get_valid_consent(&state.db_pool, &user_id, bank.code())
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "No valid consent. Please request consent first." }))
+        ))?;
+
+    let client = state.banking_clients.get_client(bank);
+    
+    client.get_accounts(&user_id, &consent_id)
+        .await
+        .map(|accounts| Json(serde_json::to_value(accounts).unwrap()))
+        .map_err(map_banking_error)
+}
+
+// --- Transaction Management ---
+
+#[derive(Debug, Deserialize)]
+pub struct TransactionQuery {
+    page: Option<u32>,
+    limit: Option<u32>,
+}
+
+pub async fn get_transactions_handler(
+    State(state): State<AppState>,
+    Path((bank_code, user_id, account_id)): Path<(String, String, String)>,
+    Query(params): Query<TransactionQuery>,
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
+
+    let consent_id = db::consents::get_valid_consent(&state.db_pool, &user_id, bank.code())
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (
+            StatusCode::FORBIDDEN,
+            Json(json!({ "error": "No valid consent" }))
+        ))?;
+
+    let client = state.banking_clients.get_client(bank);
+    
+    client.get_transactions(&account_id, &consent_id, params.page, params.limit)
+        .await
+        .map(|transactions| Json(serde_json::to_value(transactions).unwrap()))
+        .map_err(map_banking_error)
+}
+
+// --- Error Mapping ---
+
+fn map_banking_error(err: BankingError) -> (StatusCode, Json<serde_json::Value>) {
+    match err {
+        BankingError::ApiError { status, body } => (
+            StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+            Json(json!({ "error": "Bank API error", "details": body }))
+        ),
+        BankingError::RequestFailed(e) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({ "error": "Failed to communicate with bank", "details": e.to_string() }))
+        ),
+        _ => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": err.to_string() }))
         ),
     }
 }
