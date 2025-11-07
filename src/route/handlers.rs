@@ -83,7 +83,7 @@ pub async fn create_consent_handler(
         StatusCode::CREATED,
         Json(json!({
             "consent_id": consent_response.consent_id,
-            "expires_at": consent_response.created_at + &chrono::Duration::days(365).to_string(),
+            "expires_at": expires_at,
             "status": consent_response.status,
             "message": consent_response.message,
         }))
@@ -134,11 +134,30 @@ pub async fn get_accounts_handler(
 
     let client = state.banking_clients.get_client(bank);
     
-    client.get_accounts(&user_id, &consent_id)
+    let accounts_response = client.get_accounts(&user_id, &consent_id)
         .await
-        .map(|accounts| Json(serde_json::to_value(accounts).unwrap()))
-        .map_err(map_banking_error)
+        .map_err(map_banking_error)?;
+
+    // ✨ NEW: Save accounts to database
+    for account in &accounts_response.data.account {
+        let _ = db::accounts::store_account(
+            &state.db_pool,
+            &account.account_id,
+            &user_id,
+            bank.code(),
+            account.status.as_deref().unwrap_or("unknown"),
+            &account.currency,
+            &account.account_type,
+            account.account_sub_type.as_deref(),
+            &account.nickname,
+            account.description.as_deref(),
+            account.opening_date,
+        ).await;
+    }
+
+    Ok(Json(serde_json::to_value(accounts_response).unwrap()))
 }
+
 
 // --- Transaction Management ---
 
@@ -171,6 +190,35 @@ pub async fn get_transactions_handler(
         .map(|transactions| Json(serde_json::to_value(transactions).unwrap()))
         .map_err(map_banking_error)
 }
+
+pub async fn delete_consent_handler(
+    State(state): State<AppState>,
+    Path((bank_code, user_id)): Path<(String, String)>,
+) -> impl IntoResponse {
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
+
+    let consent_id = db::consents::get_valid_consent(&state.db_pool, &user_id, bank.code())
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (StatusCode::NOT_FOUND, Json(json!({ "error": "Consent not found" }))))?;
+
+    let client = state.banking_clients.get_client(bank);
+    
+    // Delete from bank first
+    client.delete_consent(&consent_id)
+        .await
+        .map_err(map_banking_error)?;
+
+    // Then delete from our DB
+    db::consents::delete_consent(&state.db_pool, &consent_id)
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
+
+    Ok::<_, (StatusCode, Json<serde_json::Value>)>((StatusCode::OK, Json(json!({ "status": "deleted" }))))
+}
+
+
 
 // --- Error Mapping ---
 

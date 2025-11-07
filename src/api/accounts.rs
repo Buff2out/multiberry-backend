@@ -1,7 +1,7 @@
 // src/api/accounts.rs
 // Account data retrieval
 
-use super::{client::{BankClient, BankingError}, models::{ApiResponse, AccountData}};
+use super::{client::{BankClient, BankingError}, models::{ApiResponse, AccountData, TransactionData}};
 
 impl BankClient {
     pub async fn get_accounts(
@@ -28,4 +28,5 @@ impl BankClient {
             }),
         }
     }
+
 }

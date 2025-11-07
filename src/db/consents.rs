@@ -3,6 +3,7 @@
 
 use sqlx::PgPool;
 use chrono::{DateTime, Utc};
+use tracing::{info};
 
 pub struct StoredConsent {
     pub user_id: String,
@@ -54,4 +55,21 @@ pub async fn get_valid_consent(
     .await?;
     
     Ok(result.map(|r| r.consent_id))
+}
+
+pub async fn delete_consent(
+    pool: &PgPool,
+    consent_id: &str,
+) -> Result<(), sqlx::Error> {
+    info!("🗑️ Deleting consent from DB: {}", consent_id);
+    
+    sqlx::query!(
+        "DELETE FROM user_consents WHERE consent_id = $1",
+        consent_id
+    )
+    .execute(pool)
+    .await?;
+
+    info!("✅ Consent deleted from DB");
+    Ok(())
 }

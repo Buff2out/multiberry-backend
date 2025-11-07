@@ -18,6 +18,7 @@ pub fn router(app_state: AppState) -> Router {
         .route("/api/consent/{bank}/{user_id}", 
             post(handlers::create_consent_handler)
             .get(handlers::get_consent_handler)
+            .delete(handlers::delete_consent_handler)
         )
         .route("/api/accounts/{bank}/{user_id}", 
             get(handlers::get_accounts_handler)

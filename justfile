@@ -36,6 +36,9 @@ db-reset:
     @docker compose down -v
     @{{sops_run}} 'docker compose up -d'
 
+psql-exec:
+    @{{sops_run}} 'psql $DATABASE_URL'
+
 stop:
     @echo "🛑 Stopping all services..."
     @docker compose down
