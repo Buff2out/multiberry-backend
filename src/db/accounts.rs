@@ -1,7 +1,7 @@
 // src/db/accounts.rs
 
 use sqlx::PgPool;
-use chrono::{DateTime, Utc, NaiveDate};
+use chrono::NaiveDate;
 
 pub async fn store_account(
     pool: &PgPool,

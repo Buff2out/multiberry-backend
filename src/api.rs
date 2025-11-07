@@ -6,5 +6,5 @@ pub mod consents;
 pub mod accounts;
 pub mod transactions;
 
-pub use client::{Bank, BankClient, BankingClients, BankingError};
+pub use client::{BankClient, BankingError, BankingClients};
 pub use models::{ApiResponse, AccountData, TransactionData, ConsentResponse};

@@ -14,19 +14,22 @@ use crate::state::AppState;
 
 #[tokio::main]
 async fn main() {
-        // 1. Загружаем переменные окружения из .env или secrets (через sops)
     dotenvy::dotenv().ok();
 
-        // 3. Создаём общее состояние приложения
-    let app_state = AppState::new().await;
+    // Initialize tracing
+    tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::DEBUG)
+        .init();
 
-        // 4. Конфигурируем роуты (все роуты централизованы в route::router())
+    tracing::info!("🚀 Starting Multiberry Backend Server");
+
+    let app_state = AppState::new().await;
     let app = route::router(app_state);
 
-        // 5. Запускаем сервер
-    let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
+    let addr = std::net::SocketAddr::from(([0, 0, 0, 0], 3000));
     println!("🚀 Server listening on {}", addr);
 
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();
 }
+

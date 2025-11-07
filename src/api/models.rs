@@ -33,7 +33,7 @@ pub struct Meta {
 
 // --- Consent Models ---
 #[derive(Debug, Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "snake_case")]
 pub struct ConsentRequestBody {
     pub client_id: String,
     pub permissions: Vec<String>,

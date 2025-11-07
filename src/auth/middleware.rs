@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::json;
 
-use super::jwt::{validate_token, Claims};
+use super::jwt::validate_token;
 
 pub async fn auth_middleware(
     headers: HeaderMap,

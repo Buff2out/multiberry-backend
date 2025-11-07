@@ -55,8 +55,10 @@ pub async fn create_consent_handler(
 
     let client = state.banking_clients.get_client(bank);
     
-    let consent_response = client.request_consent(&user_id).await
-        .map_err(|e| map_banking_error(e))?;
+    let consent_response = client
+        .request_consent(&user_id)
+        .await
+        .map_err(map_banking_error)?;
 
     db::consents::store_consent(
         &state.db_pool,
