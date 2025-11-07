@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        INSERT INTO balances \n            (account_id, balance_type, amount, currency, date_time)\n        VALUES ($1, $2, $3, $4, $5)\n        ON CONFLICT (account_id, balance_type)\n        DO UPDATE SET amount = $3, date_time = $5\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Varchar",
+        "Varchar",
+        "Text",
+        "Varchar",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f486b903acc5ff7d9adbb0be711fb66876a3190ab7c8e382fb453a8fbf4db77e"
+}

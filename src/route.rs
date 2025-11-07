@@ -26,6 +26,9 @@ pub fn router(app_state: AppState) -> Router {
         .route("/api/transactions/{bank}/{user_id}/{account_id}", 
             get(handlers::get_transactions_handler)
         )
+        .route("/api/balances/{bank}/{account_id}", 
+            get(handlers::get_balances_handler)
+        )
         .layer(middleware::from_fn(auth::auth_middleware));
     
     // Merge both

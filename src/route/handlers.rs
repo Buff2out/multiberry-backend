@@ -15,6 +15,8 @@ use crate::{
     db,
 };
 
+use tracing::info;
+
 // --- Health Check ---
 
 pub async fn health_handler(
@@ -185,11 +187,32 @@ pub async fn get_transactions_handler(
 
     let client = state.banking_clients.get_client(bank);
     
-    client.get_transactions(&account_id, &consent_id, params.page, params.limit)
+    let transactions_response = client.get_transactions(&account_id, &consent_id, params.page, params.limit)
         .await
-        .map(|transactions| Json(serde_json::to_value(transactions).unwrap()))
-        .map_err(map_banking_error)
+        .map_err(map_banking_error)?;
+
+    // ✨ NEW: Save all transactions to cache
+    for tx in &transactions_response.data.transaction {
+        let _ = db::transactions::store_transaction(
+            &state.db_pool,
+            &tx.transaction_id,
+            &tx.account_id,
+            bank.code(),
+            &tx.amount.amount,
+            &tx.amount.currency,
+            &tx.credit_debit_indicator,
+            &tx.status,
+            tx.booking_date_time,  // Already DateTime<Utc>
+            tx.value_date_time,     // Already Option<DateTime<Utc>>
+            &tx.transaction_information,
+            tx.bank_transaction_code.as_ref().map(|b| b.code.as_str()),
+        ).await;
+    }
+
+    Ok(Json(serde_json::to_value(transactions_response).unwrap()))
 }
+
+
 
 pub async fn delete_consent_handler(
     State(state): State<AppState>,
@@ -217,6 +240,42 @@ pub async fn delete_consent_handler(
 
     Ok::<_, (StatusCode, Json<serde_json::Value>)>((StatusCode::OK, Json(json!({ "status": "deleted" }))))
 }
+
+pub async fn get_balances_handler(
+    State(state): State<AppState>,
+    Path((bank_code, account_id)): Path<(String, String)>,  // ← account_id, not user_id!
+) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
+    let bank = bank_code.parse::<Bank>()
+        .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
+
+    // We need to get consent from the account's user
+    // For now, just get the first valid consent for this bank
+    let consent_id = db::consents::get_first_valid_consent(&state.db_pool, bank.code())
+        .await
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
+        .ok_or_else(|| (StatusCode::FORBIDDEN, Json(json!({ "error": "No valid consent" }))))?;
+
+    let client = state.banking_clients.get_client(bank);
+    
+    info!("📊 Fetching balances for account: {} from bank: {}", account_id, bank.code());
+    
+    let response = client.get_balances(&account_id, &consent_id).await.map_err(map_banking_error)?;
+
+    // ✨ Cache balances
+    for balance in &response.data.balance {
+        let _ = db::balances::store_balance(
+            &state.db_pool,
+            &balance.account_id,
+            &balance.balance_type,
+            &balance.amount.amount,
+            &balance.amount.currency,
+            balance.date_time,
+        ).await;
+    }
+
+    Ok(Json(serde_json::to_value(response).unwrap()))
+}
+
 
 
 

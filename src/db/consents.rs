@@ -57,6 +57,25 @@ pub async fn get_valid_consent(
     Ok(result.map(|r| r.consent_id))
 }
 
+pub async fn get_first_valid_consent(
+    pool: &PgPool,
+    bank_code: &str,
+) -> Result<Option<String>, sqlx::Error> {
+    let result = sqlx::query!(
+        r#"
+        SELECT consent_id
+        FROM user_consents
+        WHERE bank_code = $1 AND expires_at > NOW() AND status = 'active'
+        LIMIT 1
+        "#,
+        bank_code
+    )
+    .fetch_optional(pool)
+    .await?;
+    
+    Ok(result.map(|r| r.consent_id))
+}
+
 pub async fn delete_consent(
     pool: &PgPool,
     consent_id: &str,

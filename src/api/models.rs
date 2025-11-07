@@ -81,6 +81,11 @@ pub struct AccountIdentification {
     pub name: String,
 }
 
+#[derive(Debug, Deserialize, Serialize, Clone)]
+pub struct BalanceResponse {
+    pub data: BalanceData,
+}
+
 #[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
 pub struct BalanceData {
     pub balance: Vec<Balance>,

@@ -4,6 +4,7 @@ pub mod consents;
 pub mod accounts;
 pub mod transactions;
 pub mod users;
+pub mod balances;
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::PgPool;
