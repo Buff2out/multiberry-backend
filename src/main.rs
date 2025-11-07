@@ -5,7 +5,6 @@ mod state;
 mod api;
 mod auth;
 
-use std::net::SocketAddr;
 use crate::state::AppState;
 
 

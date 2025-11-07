@@ -49,7 +49,7 @@ pub struct ConsentResponse {
     pub consent_id: String,
     pub status: String,
     pub message: String,
-    pub created_at: DateTime<Utc>,
+    pub created_at: String,
     pub auto_approved: bool,
 }
 

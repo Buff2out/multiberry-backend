@@ -60,12 +60,18 @@ pub async fn create_consent_handler(
         .await
         .map_err(map_banking_error)?;
 
+    let expires_at = chrono::DateTime::parse_from_rfc3339(&consent_response.created_at)
+        .ok()
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or_else(|| chrono::Utc::now()) // fallback to now if parse fails
+        + chrono::Duration::days(365);
+
     db::consents::store_consent(
         &state.db_pool,
         &user_id,
         bank.code(),
         &consent_response.consent_id,
-        consent_response.created_at + chrono::Duration::days(365),
+        expires_at,
     )
     .await
     .map_err(|e| (
@@ -77,7 +83,7 @@ pub async fn create_consent_handler(
         StatusCode::CREATED,
         Json(json!({
             "consent_id": consent_response.consent_id,
-            "expires_at": consent_response.created_at + chrono::Duration::days(365),
+            "expires_at": consent_response.created_at + &chrono::Duration::days(365).to_string(),
             "status": consent_response.status,
             "message": consent_response.message,
         }))
