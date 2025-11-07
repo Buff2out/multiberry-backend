@@ -26,6 +26,9 @@ pub fn router(app_state: AppState) -> Router {
         .route("/api/transactions/{bank}/{user_id}/{account_id}", 
             get(handlers::get_transactions_handler)
         )
+        .route("/api/transactions/{bank_user_id}", 
+            get(handlers::get_all_transactions_handler)  // ← Новый эндпоинт
+        )
         .route("/api/balances/{bank}/{account_id}", 
             get(handlers::get_balances_handler)
         )
