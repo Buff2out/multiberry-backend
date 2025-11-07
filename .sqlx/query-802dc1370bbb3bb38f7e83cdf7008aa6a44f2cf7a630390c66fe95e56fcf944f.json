@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "\n        SELECT id, password_hash, bank_user_id\n        FROM users\n        WHERE username = $1\n        ",
+  "query": "\n        INSERT INTO users (bank_user_id, password_hash)\n        VALUES ($1, $2)\n        RETURNING id, bank_user_id\n        ",
   "describe": {
     "columns": [
       {
@@ -10,25 +10,20 @@
       },
       {
         "ordinal": 1,
-        "name": "password_hash",
-        "type_info": "Text"
-      },
-      {
-        "ordinal": 2,
         "name": "bank_user_id",
         "type_info": "Varchar"
       }
     ],
     "parameters": {
       "Left": [
+        "Varchar",
         "Text"
       ]
     },
     "nullable": [
       false,
-      false,
       false
     ]
   },
-  "hash": "5f7d837ff17893ba5aa8d004e2ba89d8a8da04b967f08bb1b10542c934f7c5de"
+  "hash": "802dc1370bbb3bb38f7e83cdf7008aa6a44f2cf7a630390c66fe95e56fcf944f"
 }
