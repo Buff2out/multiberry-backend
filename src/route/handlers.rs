@@ -10,7 +10,7 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use crate::{
-    state::AppState,
+    AppState,
     api::{client::Bank, BankingError},
     db,
 };
