@@ -1,5 +1,4 @@
 // src/api/consents.rs
-// Consent request and retrieval logic - Functional style
 
 use super::{client::{BankClient, BankingError}, models::{ConsentRequestBody, ConsentResponse}};
 use tracing::{info, debug, error};

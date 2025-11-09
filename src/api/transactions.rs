@@ -1,5 +1,4 @@
 // src/api/transactions.rs
-// Transaction data retrieval with pagination support
 
 use super::{client::{BankClient, BankingError}, models::{ApiResponse, TransactionData}};
 

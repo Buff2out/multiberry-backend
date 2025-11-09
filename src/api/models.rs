@@ -1,19 +1,17 @@
 // src/api/models.rs
-// This file contains all the data structures for the banking API.
-// These are the "nouns" of our API interaction.
 
 use serde::{Deserialize, Serialize};
 use chrono::{DateTime, Utc, NaiveDate};
 
 // --- Generic API Wrappers ---
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct ApiResponse<T> {
     pub data: T,
     pub links: Links,
     pub meta: Meta,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Links {
     #[serde(rename = "self")]
@@ -22,7 +20,7 @@ pub struct Links {
     pub prev: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Meta {
     pub total_pages: Option<i32>,
@@ -42,7 +40,7 @@ pub struct ConsentRequestBody {
     pub requesting_bank_name: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "snake_case")]
 pub struct ConsentResponse {
     pub request_id: String,
@@ -54,12 +52,12 @@ pub struct ConsentResponse {
 }
 
 // --- Account & Transaction Models ---
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct AccountData {
     pub account: Vec<Account>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Account {
     pub account_id: String,
@@ -73,7 +71,7 @@ pub struct Account {
     pub account: Option<Vec<AccountIdentification>>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountIdentification {
     pub scheme_name: String,
@@ -86,12 +84,12 @@ pub struct BalanceResponse {
     pub data: BalanceData,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct BalanceData {
     pub balance: Vec<Balance>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Balance {
     pub account_id: String,
@@ -102,13 +100,13 @@ pub struct Balance {
     pub credit_debit_indicator: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TransactionData {
     pub transaction: Vec<Transaction>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct Transaction {
     pub account_id: String,
@@ -122,13 +120,13 @@ pub struct Transaction {
     pub bank_transaction_code: Option<BankTransactionCode>,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct Amount {
     pub amount: String,
     pub currency: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]  // Added Serialize here
+#[derive(Debug, Deserialize, Serialize, Clone)]
 pub struct BankTransactionCode {
     pub code: String,
 }

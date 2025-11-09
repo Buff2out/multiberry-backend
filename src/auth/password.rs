@@ -1,5 +1,4 @@
 // src/auth/password.rs
-// Password hashing and verification using Argon2
 
 use argon2::{
     password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString},

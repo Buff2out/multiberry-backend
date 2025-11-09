@@ -5,12 +5,12 @@ use crate::api::BankingClients;
 use sqlx::PgPool;
 use std::env;
 
-/// Global application state, accessible in all handlers
+
 #[derive(Clone)]
 pub struct AppState {
     pub db_pool: PgPool,
     pub banking_clients: BankingClients,
-    pub bank_team_id: String,  // e.g., "team275" from VBANK_CLIENT_ID env var
+    pub bank_team_id: String,
 }
 
 impl AppState {

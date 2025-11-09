@@ -1,5 +1,4 @@
 // src/api/accounts.rs
-// Account data retrieval
 
 use super::{client::{BankClient, BankingError}, models::{ApiResponse, AccountData, BalanceResponse}};
 use tracing::{info, error, debug};
@@ -58,7 +57,7 @@ impl BankClient {
         &self,
         account_id: &str,
         consent_id: &str,
-    ) -> Result<BalanceResponse, BankingError> {  // ← Changed return type!
+    ) -> Result<BalanceResponse, BankingError> {
         info!("📊 Fetching balances for account: {}", account_id);
         
         let token = self.get_token().await?;
@@ -83,7 +82,7 @@ impl BankClient {
                 let text = response.text().await?;
                 info!("✅ Balance response received");
                 
-                serde_json::from_str::<BalanceResponse>(&text)  // ← Parse as BalanceResponse
+                serde_json::from_str::<BalanceResponse>(&text)
                     .map_err(|e| {
                         error!("❌ Failed to deserialize BalanceResponse: {}", e);
                         error!("Raw: {}", text);

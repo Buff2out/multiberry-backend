@@ -1,5 +1,4 @@
 // src/auth/middleware.rs
-// Axum middleware to protect routes with JWT authentication
 
 use axum::{
     body::Body,
@@ -9,6 +8,7 @@ use axum::{
     response::Response,
     Json,
 };
+use tracing::{info, error};
 use serde_json::json;
 
 use super::jwt::validate_token;
@@ -31,6 +31,7 @@ pub async fn auth_middleware(
         StatusCode::UNAUTHORIZED,
         Json(json!({ "error": "Invalid or expired token" }))
     ))?;
+    info!("🔑auth_middleware token: {}", token);
 
     req.extensions_mut().insert(claims);
     

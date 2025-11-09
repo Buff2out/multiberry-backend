@@ -8,7 +8,7 @@ mod api;
 mod auth;
 mod db;
 mod route;
-mod state;  // ← Already have this
+mod state;
 
 use state::AppState;
 
@@ -16,7 +16,6 @@ use state::AppState;
 async fn main() {
     dotenvy::dotenv().ok();
 
-    // Initialize tracing with detailed logging
     tracing_subscriber::fmt()
         .with_max_level(tracing::Level::DEBUG)
         .with_target(true)
@@ -27,15 +26,14 @@ async fn main() {
     tracing::info!("🚀 Starting Multiberry Backend Server");
 
     let app_state = AppState::new().await;
-    
-    // ✨ Add CORS layer
+
     let cors = CorsLayer::new()
         .allow_origin(Any)
         .allow_methods(Any)
         .allow_headers(Any);
     
     let app = route::router(app_state)
-        .layer(cors)  // ← Add CORS before TraceLayer
+        .layer(cors)
         .layer(
             TraceLayer::new_for_http()
                 .make_span_with(DefaultMakeSpan::new().level(Level::INFO))

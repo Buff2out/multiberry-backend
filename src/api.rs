@@ -7,4 +7,3 @@ pub mod accounts;
 pub mod transactions;
 
 pub use client::{BankingError, BankingClients};
-// pub use models::{ApiResponse, AccountData, TransactionData, ConsentResponse};

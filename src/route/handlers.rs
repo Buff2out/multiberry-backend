@@ -1,5 +1,4 @@
 // src/route/handlers.rs
-// HTTP request handlers for the banking API
 
 use axum::{
     extract::{Path, Query, State},
@@ -50,21 +49,22 @@ struct ConsentCreatedResponse {
 
 pub async fn create_consent_handler(
     State(state): State<AppState>,
-    Path(bank_code): Path<String>,  // ← Only bank_code now
-    Extension(claims): Extension<Claims>,  // ← Get user_id from JWT!
+    Path(bank_code): Path<String>,
+    Extension(claims): Extension<Claims>,
 ) -> impl IntoResponse {
-    let user_id = &claims.bank_user_id;  // ← Extract from JWT
+    let user_id = &claims.bank_user_id;
     
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({
             "error": "Invalid bank code. Use: vbank, abank, or sbank"
         }))))?;
 
-    // Rest stays the same - just use `user_id` variable
+    info!("🤝 create_consent for user_id: {} bank: {}", user_id, bank.code());
+
     let client = state.banking_clients.get_client(bank);
     
     let consent_response = client
-        .request_consent(user_id)  // ← Use extracted user_id
+        .request_consent(user_id)
         .await
         .map_err(map_banking_error)?;
 
@@ -76,7 +76,7 @@ pub async fn create_consent_handler(
 
     db::consents::store_consent(
         &state.db_pool,
-        user_id,  // ← Use extracted user_id
+        user_id,
         bank.code(),
         &consent_response.consent_id,
         expires_at,
@@ -100,15 +100,17 @@ pub async fn create_consent_handler(
 
 pub async fn get_consent_handler(
     State(state): State<AppState>,
-    Path(bank_code): Path<String>,  // ← Only bank_code now
-    Extension(claims): Extension<Claims>,  // ← Get user_id from JWT!
+    Path(bank_code): Path<String>,
+    Extension(claims): Extension<Claims>,
 ) -> impl IntoResponse {
-    let user_id = &claims.bank_user_id;  // ← Extract from JWT
+    let user_id = &claims.bank_user_id;
     
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({
             "error": "Invalid bank code"
         }))))?;
+
+    info!("🤝 get_consent for user_id: {} bank: {}", user_id, bank.code());
 
     db::consents::get_valid_consent(&state.db_pool, user_id, bank.code())
         .await
@@ -130,10 +132,10 @@ pub async fn get_consent_handler(
 
 pub async fn get_accounts_handler(
     State(state): State<AppState>,
-    Path(bank_code): Path<String>,  // ← Only bank_code now
-    Extension(claims): Extension<Claims>,  // ← Get user_id from JWT!
+    Path(bank_code): Path<String>,
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
-    let user_id = &claims.bank_user_id;  // ← Extract from JWT
+    let user_id = &claims.bank_user_id;
     
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
@@ -146,18 +148,20 @@ pub async fn get_accounts_handler(
             Json(json!({ "error": "No valid consent. Please request consent first." }))
         ))?;
 
+    info!("💳 get_accounts for user_id: {} bank: {}", user_id, bank.code());
+
     let client = state.banking_clients.get_client(bank);
     
     let accounts_response = client.get_accounts(user_id, &consent_id)
         .await
         .map_err(map_banking_error)?;
 
-    // ✨ Save accounts to database
+    // Save accounts to database
     for account in &accounts_response.data.account {
         let _ = db::accounts::store_account(
             &state.db_pool,
             &account.account_id,
-            user_id,  // ← Use extracted user_id
+            user_id,
             bank.code(),
             account.status.as_deref().unwrap_or("unknown"),
             &account.currency,
@@ -183,15 +187,17 @@ pub struct TransactionQuery {
 
 pub async fn get_transactions_handler(
     State(state): State<AppState>,
-    Path((bank_code, account_id)): Path<(String, String)>,  // ← Changed: no user_id
+    Path((bank_code, account_id)): Path<(String, String)>,
     Query(params): Query<TransactionQuery>,
-    Extension(claims): Extension<Claims>,  // ← Get user_id from JWT!
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
-    let user_id = &claims.bank_user_id;  // ← Extract from JWT
+    let user_id = &claims.bank_user_id;
+
     
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
 
+    info!("📊 get_transactions account_id: {} bank: {}", account_id, bank.code());
     let consent_id = db::consents::get_valid_consent(&state.db_pool, user_id, bank.code())
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
@@ -206,7 +212,7 @@ pub async fn get_transactions_handler(
         .await
         .map_err(map_banking_error)?;
 
-    // ✨ Save all transactions to cache
+    // Save all transactions to cache
     for tx in &transactions_response.data.transaction {
         let _ = db::transactions::store_transaction(
             &state.db_pool,
@@ -230,15 +236,14 @@ pub async fn get_transactions_handler(
 pub async fn get_all_transactions_handler(
     State(state): State<AppState>,
     Query(params): Query<TransactionQuery>,
-    Extension(claims): Extension<Claims>,  // ← Add this
+    Extension(claims): Extension<Claims>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
     let bank_user_id = &claims.bank_user_id;
     let page = params.page.unwrap_or(1);
-    let limit = params.limit.unwrap_or(20);  // Default: 20 на странице для ленты
+    let limit = params.limit.unwrap_or(20);
     
-    info!("📊 Fetching ALL transactions page {} (limit {})", page, limit);
+    info!("📊 get_all_transactions page {} (limit {})", page, limit);
     
-    // Validate
     if limit > 100 {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -248,7 +253,6 @@ pub async fn get_all_transactions_handler(
     
     let offset = (page - 1) * limit;
 
-    // Get total count
     let total_count: i64 = sqlx::query_scalar(
         "SELECT COUNT(*) FROM transactions WHERE account_id IN (
             SELECT account_id FROM accounts WHERE user_id = $1
@@ -259,7 +263,6 @@ pub async fn get_all_transactions_handler(
     .await
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
 
-    // Get paginated transactions
     let transactions = sqlx::query!(
         r#"
         SELECT 
@@ -316,13 +319,15 @@ pub async fn get_all_transactions_handler(
 
 pub async fn delete_consent_handler(
     State(state): State<AppState>,
-    Path(bank_code): Path<String>,  // ← Only bank_code now
-    Extension(claims): Extension<Claims>,  // ← Get user_id from JWT!
+    Path(bank_code): Path<String>,
+    Extension(claims): Extension<Claims>,
 ) -> impl IntoResponse {
-    let user_id = &claims.bank_user_id;  // ← Extract from JWT
+    let user_id = &claims.bank_user_id;
     
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
+
+    info!("🗑 delete_consent for user_id: {} bank: {}", user_id, bank.code());
 
     let consent_id = db::consents::get_valid_consent(&state.db_pool, user_id, bank.code())
         .await
@@ -330,13 +335,11 @@ pub async fn delete_consent_handler(
         .ok_or_else(|| (StatusCode::NOT_FOUND, Json(json!({ "error": "Consent not found" }))))?;
 
     let client = state.banking_clients.get_client(bank);
-    
-    // Delete from bank first
+
     client.delete_consent(&consent_id)
         .await
         .map_err(map_banking_error)?;
 
-    // Then delete from our DB
     db::consents::delete_consent(&state.db_pool, &consent_id)
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?;
@@ -346,13 +349,13 @@ pub async fn delete_consent_handler(
 
 pub async fn get_balances_handler(
     State(state): State<AppState>,
-    Path((bank_code, account_id)): Path<(String, String)>,  // ← account_id, not user_id!
+    Path((bank_code, account_id)): Path<(String, String)>,
 ) -> Result<Json<serde_json::Value>, (StatusCode, Json<serde_json::Value>)> {
     let bank = bank_code.parse::<Bank>()
         .map_err(|_| (StatusCode::BAD_REQUEST, Json(json!({ "error": "Invalid bank code" }))))?;
 
-    // We need to get consent from the account's user
-    // For now, just get the first valid consent for this bank
+    info!("💰 get_balances account_id: {} bank: {}", account_id, bank.code());
+
     let consent_id = db::consents::get_first_valid_consent(&state.db_pool, bank.code())
         .await
         .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({ "error": e.to_string() }))))?
@@ -360,11 +363,8 @@ pub async fn get_balances_handler(
 
     let client = state.banking_clients.get_client(bank);
     
-    info!("📊 Fetching balances for account: {} from bank: {}", account_id, bank.code());
-    
     let response = client.get_balances(&account_id, &consent_id).await.map_err(map_banking_error)?;
 
-    // ✨ Cache balances
     for balance in &response.data.balance {
         let _ = db::balances::store_balance(
             &state.db_pool,

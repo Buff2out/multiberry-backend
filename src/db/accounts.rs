@@ -6,8 +6,8 @@ use chrono::NaiveDate;
 pub async fn store_account(
     pool: &PgPool,
     account_id: &str,
-    user_id: &str,        // team275-6
-    bank_code: &str,      // vbank
+    user_id: &str,
+    bank_code: &str,
     status: &str,
     currency: &str,
     account_type: &str,
@@ -46,7 +46,7 @@ pub async fn get_accounts_for_user(
     pool: &PgPool,
     user_id: &str,
     bank_code: &str,
-) -> Result<Vec<(String, String)>, sqlx::Error> {  // Returns (account_id, nickname)
+) -> Result<Vec<(String, String)>, sqlx::Error> {
     sqlx::query!(
         r#"
         SELECT account_id, nickname

@@ -1,5 +1,4 @@
 // src/api/client.rs
-// Core banking API client implementation
 
 use reqwest::Client as HttpClient;
 use std::{env, str::FromStr, sync::Arc};
@@ -128,7 +127,6 @@ impl BankClient {
 
 
     pub async fn get_token(&self) -> Result<String, BankingError> {
-        // Check if we have a valid token with a read lock
         {
             let read_guard = self.token.read().await;
             if let Some(token) = read_guard.as_ref().filter(|t| t.is_valid()) {
@@ -136,10 +134,8 @@ impl BankClient {
             }
         }
 
-        // Acquire write lock and refresh if needed
         let mut write_guard = self.token.write().await;
-        
-        // Double-check in case another task refreshed while we waited
+
         match write_guard.as_ref() {
             Some(token) if token.is_valid() => Ok(token.access_token.clone()),
             _ => {

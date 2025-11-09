@@ -1,6 +1,4 @@
 // src/auth/jwt.rs
-// JWT token generation and validation
-// Token contains bank_user_id so backend knows which Multiberry user is calling
 
 use jsonwebtoken::{decode, encode, DecodingKey, EncodingKey, Header, Validation};
 use serde::{Deserialize, Serialize};
@@ -9,9 +7,9 @@ use std::env;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Claims {
-    pub sub: i32,               // Internal user_id from database
-    pub bank_user_id: String,   // e.g., "team275-6" - identifies which Multiberry user
-    pub exp: i64,               // Expiration timestamp
+    pub sub: i32,
+    pub bank_user_id: String,
+    pub exp: i64,
 }
 
 pub fn generate_token(user_id: i32, bank_user_id: &str) -> Result<String, jsonwebtoken::errors::Error> {
